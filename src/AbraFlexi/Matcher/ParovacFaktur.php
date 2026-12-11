@@ -576,8 +576,15 @@ class ParovacFaktur extends \Ease\Sand
             $payments = $this->findPayments($invoiceData);
 
             if (!empty($payments) && \count(current($payments))) {
-                $typDokl = $invoiceData['typDokl'][0];
-                $docType = $typDokl['typDoklK'];
+                $typDokl = $invoiceData['typDokl'][0] ?? [];
+                $docType = $typDokl['typDoklK'] ?? '';
+
+                if (isset($typDokl['kod']) === false) {
+                    $this->addStatusMessage(sprintf(_('Invoice %s has no document type'), $invoiceData['kod'] ?? $invoiceData['id']), 'warning');
+
+                    continue;
+                }
+
                 $invoiceData['typDokl'] = \AbraFlexi\Code::ensure($typDokl['kod']);
                 $invoice = new FakturaVydana($invoiceData, $this->config);
                 $this->invoicer->setMyKey($invoiceData['id']);
@@ -616,7 +623,7 @@ class ParovacFaktur extends \Ease\Sand
                             $this->addStatusMessage(
                                 sprintf(
                                     _('Unsupported document type: %s %s'),
-                                    $typDokl['typDoklK']->showAs.' ('.$docType.'): '.$invoiceData['typDokl'],
+                                    ($typDokl['typDoklK']->showAs ?? '').' ('.$docType.'): '.$invoiceData['typDokl'],
                                     $invoice->getApiURL(),
                                 ),
                                 'warning',
@@ -1102,7 +1109,7 @@ class ParovacFaktur extends \Ease\Sand
         $polozky = $invoice2->getDataValue('polozkyDokladu');
         $invoice2->unsetDataValue('polozkyDokladu');
 
-        if (\count($polozky)) {
+        if (\is_array($polozky) && \count($polozky)) {
             foreach ($polozky as $pid => $polozka) {
                 unset($polozka['id'], $polozka['datUcto'], $polozka['doklFak'], $polozka['ucetni']);
 
@@ -1755,7 +1762,7 @@ class ParovacFaktur extends \Ease\Sand
 
     public function getStartingDay(): \DateTime
     {
-        return (new \DateTime())->modify('- '.$this->daysBack.' day');
+        return (new \DateTime())->modify(sprintf('%+d day', -$this->daysBack));
     }
 
     public static function hasOverpay(\AbraFlexi\Adresar $company, string $overpaymentType): bool

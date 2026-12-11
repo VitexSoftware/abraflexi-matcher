@@ -99,7 +99,7 @@ class ParovacFakturTest extends \Test\Ease\SandTest
     public function testGetInvoicesToProcess(): void
     {
         $invoice = $this->makeInvoice(['popis' => 'Test InvoicesToProcess AbraFlexi-Matcher']);
-        $invoicesToProcess = $this->object->getInvoicesToProcess(1);
+        $invoicesToProcess = $this->object->getInvoicesToProcess();
         $this->assertArrayHasKey(
             $invoice->getRecordID(),
             $invoicesToProcess,
